@@ -34,7 +34,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
   <button class="tile" onclick="showPage('books')"><div class="emoji">📚</div><strong>BACA KITAB</strong><span>Kitab Arab, terjemahan, dan penjelasan dalam susunan bab dan subbab.</span></button>
   <button class="tile" onclick="showPage('qa')"><div class="emoji">⚖️</div><strong>MATERI SOAL JAWAB</strong><span>Kajian masalah keislaman: Ibadah, Muamalah, dan Siyasah.</span></button>
  </div>
- <div class="card"><div class="row"><div><h3>Panel pengelola</h3><p class="muted">Khusus administrator Maktabah Digital.</p><button onclick="showPage('login')">Login Admin</button></div></div>
+ <div class="card">
+  <div class="row">
+    <div>
+      <h3>Panel pengelola</h3>
+      <p class="muted">Khusus administrator Maktabah Digital.</p>
+    </div>
+    <button onclick="showPage('login')">Login Admin</button>
+  </div>
+ </div>
 </section>
 
 <section id="books" class="hidden"><button class="secondary" onclick="showPage('home')">← Beranda</button><h2>📚 Baca Kitab</h2><input id="bookSearch" placeholder="Cari judul kitab..." oninput="filterBooks()"><div id="bookList"></div></section>
