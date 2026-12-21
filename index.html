@@ -72,7 +72,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 const SUPABASE_URL='https://mgkmczzuvtxhrwyutkbt.supabase.co';
 const SUPABASE_KEY='sb_publishable_4yoqvVDuxa_wQ3V0YYg0jA_15CkEEFO';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let books=[],currentBook=null,categories=[],currentCategory=null;
+let books=[],currentBook=null,currentChapter=null,currentSubchapter=null,categories=[],currentCategory=null;
 function showPage(id){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');if(id==='books')loadBooks();if(id==='qa')loadCategories();if(id==='admin')loadAdmin();}
 function msg(t){document.getElementById('adminMsg').textContent=t}
 async function loadBooks(){const {data,error}=await db.from('books').select('*').eq('is_published',true).order('sort_order').order('title');if(error){document.getElementById('bookList').textContent=error.message;return}books=data||[];renderBooks(books)}
