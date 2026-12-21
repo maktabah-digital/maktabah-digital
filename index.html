@@ -78,7 +78,158 @@ function msg(t){document.getElementById('adminMsg').textContent=t}
 async function loadBooks(){const {data,error}=await db.from('books').select('*').eq('is_published',true).order('sort_order').order('title');if(error){document.getElementById('bookList').textContent=error.message;return}books=data||[];renderBooks(books)}
 function renderBooks(rows){document.getElementById('bookList').innerHTML=rows.length?rows.map(b=>`<div class="card"><h3>${esc(b.title)}</h3><p class="muted">${esc(b.author||'')} ${b.description?'· '+esc(b.description):''}</p><button onclick="openBook(${b.id})">Buka kitab</button></div>`).join(''):'<p class="muted">Belum ada kitab yang diterbitkan.</p>'}
 function filterBooks(){let q=document.getElementById('bookSearch').value.toLowerCase();renderBooks(books.filter(b=>(b.title+' '+(b.author||'')).toLowerCase().includes(q)))}
-async function openBook(id){currentBook=books.find(b=>b.id===id);document.getElementById('readerTitle').textContent=currentBook.title;showPage('reader');let box=document.getElementById('readerContent');box.textContent='Memuat...';let {data:chs,error}=await db.from('chapters').select('*').eq('book_id',id).eq('is_published',true).order('sort_order');if(error){box.textContent=error.message;return}box.innerHTML='';for(const c of chs){let d=document.createElement('div');d.className='card';d.innerHTML='<h3>'+esc(c.title)+'</h3>';let {data:subs}=await db.from('subchapters').select('*').eq('chapter_id',c.id).eq('is_published',true).order('sort_order');for(const s of (subs||[])){let h=document.createElement('h3');h.textContent='↳ '+s.title;d.appendChild(h);let {data:mats}=await db.from('materials').select('*').eq('subchapter_id',s.id).eq('is_published',true).order('sort_order');for(const m of (mats||[])){let a=document.createElement('div');a.className='card';a.innerHTML='<h3>'+esc(m.title)+'</h3>'+(m.arabic_text?'<div class="arabicText">'+esc(m.arabic_text)+'</div>':'')+(m.translation?'<p><b>Terjemahan</b><br>'+esc(m.translation)+'</p>':'')+(m.explanation?'<p><b>Penjelasan / Syarah</b><br>'+esc(m.explanation)+'</p>':'');d.appendChild(a)}}box.appendChild(d)}if(!chs.length)box.textContent='Belum ada bab yang diterbitkan.'}
+
+async function openBook(id){
+  currentBook=books.find(b=>Number(b.id)===Number(id));
+  if(!currentBook)return;
+
+  showPage('reader');
+  document.getElementById('readerTitle').textContent=currentBook.title;
+
+  const box=document.getElementById('readerContent');
+  box.textContent='Memuat daftar bab...';
+
+  const {data:chs,error}=await db
+    .from('chapters')
+    .select('*')
+    .eq('book_id',id)
+    .eq('is_published',true)
+    .order('sort_order');
+
+  if(error){
+    box.textContent=error.message;
+    return;
+  }
+
+  if(!chs || !chs.length){
+    box.textContent='Belum ada bab yang diterbitkan.';
+    return;
+  }
+
+  box.innerHTML='<p class="muted">Pilih bab yang ingin dipelajari.</p>';
+
+  chs.forEach(c=>{
+    const item=document.createElement('div');
+    item.className='card';
+    const btn=document.createElement('button');
+    btn.className='secondary';
+    btn.style.width='100%';
+    btn.style.textAlign='left';
+    btn.textContent='📖 '+c.title;
+    btn.onclick=()=>openChapter(c.id);
+    item.appendChild(btn);
+    box.appendChild(item);
+  });
+}
+
+async function openChapter(id){
+  currentChapter=id;
+
+  const box=document.getElementById('readerContent');
+  box.textContent='Memuat daftar subbab...';
+
+  const {data:subs,error}=await db
+    .from('subchapters')
+    .select('*')
+    .eq('chapter_id',id)
+    .eq('is_published',true)
+    .order('sort_order');
+
+  if(error){
+    box.textContent=error.message;
+    return;
+  }
+
+  box.innerHTML=
+    '<button class="secondary" onclick="openBook(currentBook.id)">← Kembali ke daftar Bab</button>'+
+    '<p class="muted">Pilih subbab yang ingin dibaca.</p>';
+
+  if(!subs || !subs.length){
+    box.innerHTML+='<p class="muted">Belum ada subbab yang diterbitkan.</p>';
+    return;
+  }
+
+  subs.forEach(s=>{
+    const item=document.createElement('div');
+    item.className='card';
+    const btn=document.createElement('button');
+    btn.className='secondary';
+    btn.style.width='100%';
+    btn.style.textAlign='left';
+    btn.textContent='📂 '+s.title;
+    btn.onclick=()=>openSubchapter(s.id);
+    item.appendChild(btn);
+    box.appendChild(item);
+  });
+}
+
+async function openSubchapter(id){
+  currentSubchapter=id;
+
+  const box=document.getElementById('readerContent');
+  box.textContent='Memuat daftar materi...';
+
+  const {data:mats,error}=await db
+    .from('materials')
+    .select('*')
+    .eq('subchapter_id',id)
+    .eq('is_published',true)
+    .order('sort_order');
+
+  if(error){
+    box.textContent=error.message;
+    return;
+  }
+
+  box.innerHTML=
+    '<button class="secondary" onclick="openChapter(currentChapter)">← Kembali ke daftar Subbab</button>'+
+    '<p class="muted">Pilih materi yang ingin dibaca.</p>';
+
+  if(!mats || !mats.length){
+    box.innerHTML+='<p class="muted">Belum ada materi yang diterbitkan.</p>';
+    return;
+  }
+
+  mats.forEach(m=>{
+    const item=document.createElement('div');
+    item.className='card';
+    const btn=document.createElement('button');
+    btn.className='secondary';
+    btn.style.width='100%';
+    btn.style.textAlign='left';
+    btn.textContent='📄 '+m.title;
+    btn.onclick=()=>openMaterial(m.id);
+    item.appendChild(btn);
+    box.appendChild(item);
+  });
+}
+
+async function openMaterial(id){
+  const box=document.getElementById('readerContent');
+  box.textContent='Memuat materi...';
+
+  const {data:m,error}=await db
+    .from('materials')
+    .select('*')
+    .eq('id',id)
+    .eq('is_published',true)
+    .single();
+
+  if(error){
+    box.textContent=error.message;
+    return;
+  }
+
+  box.innerHTML=
+    '<button class="secondary" onclick="openSubchapter(currentSubchapter)">← Kembali ke daftar Materi</button>'+
+    '<div class="card">'+
+    '<h3>'+esc(m.title)+'</h3>'+
+    (m.arabic_text?'<div class="arabicText">'+esc(m.arabic_text)+'</div>':'')+
+    (m.translation?'<h3>Terjemahan</h3><p>'+esc(m.translation).replace(/\n/g,'<br>')+'</p>':'')+
+    (m.explanation?'<h3>Penjelasan / Syarah</h3><p>'+esc(m.explanation).replace(/\n/g,'<br>')+'</p>':'')+
+    '</div>';
+}
+
 async function loadCategories(){let {data,error}=await db.from('qa_categories').select('*').order('sort_order');let el=document.getElementById('categoryList');if(error){el.textContent=error.message;return}categories=data||[];el.innerHTML=categories.map(c=>`<button class="tile" onclick="openCategory(${c.id})"><div class="emoji">${c.slug==='ibadah'?'🕌':c.slug==='muamalah'?'🤝':'🏛️'}</div><strong>${esc(c.name.toUpperCase())}</strong><span>${esc(c.description||'Lihat pembahasan')}</span></button>`).join('')}
 async function openCategory(id){currentCategory=id;let c=categories.find(x=>x.id===id);document.getElementById('questionList').innerHTML='<h3>'+esc(c.name)+'</h3><div id="qrows">Memuat...</div>';let {data,error}=await db.from('qa_questions').select('id,question,created_at').eq('category_id',id).eq('is_published',true).order('created_at',{ascending:false});let el=document.getElementById('qrows');el.innerHTML=error?error.message:(data.length?data.map(q=>`<div class="item"><b>${esc(q.question)}</b><button onclick="openAnswer(${q.id})">Baca</button></div>`).join(''):'<p class="muted">Belum ada pembahasan yang diterbitkan.</p>')}
 async function openAnswer(id){let {data:q,error}=await db.from('qa_questions').select('*').eq('id',id).single();if(error)return alert(error.message);let {data:r}=await db.from('qa_references').select('*').eq('question_id',id);document.getElementById('answerContent').innerHTML='<h2>'+esc(q.question)+'</h2>'+section('Jawaban hukum Islam',q.answer)+section("Dalil Al-Qur'an dan Hadis",q.quran_hadith)+section('Pendapat ulama dari kitab klasik',q.scholarly_views)+section('Kesimpulan',q.conclusion)+'<h3>Referensi kitab</h3>'+(r||[]).map(x=>'<div class="card"><b>'+esc(x.book_title)+'</b><p>'+esc(x.author||'')+' · Jilid '+esc(x.volume||'-')+' · Halaman '+esc(x.page||'-')+'</p><p>'+esc(x.quotation||'')+'</p></div>').join('');showPage('answer')}
